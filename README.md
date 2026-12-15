@@ -1,0 +1,41 @@
+# Barber CRM 💈
+
+**Versão 1.0.0** — veja o [histórico de versões](CHANGELOG.md).
+
+CRM e gestão completa de barbearia em um único arquivo (`index.html`), feito para rodar no GitHub Pages. Nasceu do Mentha CRM (estúdio de nail design) e foi adaptado para barbearia, com **gestão de equipe**.
+
+## O que tem
+
+- **Tema escuro** em cinza bem escuro, cinza claro e roxo.
+- **Instalável como app** (PWA) no celular e no computador; funciona offline.
+- **Equipe** (aba nova 💈):
+  - **Barbeiros**: cadastro com função, telefone, cor, % de comissão e meta semanal padrão (R$ e atendimentos). Barbeiro que sai fica *inativo* e o histórico continua.
+  - **Ranking da semana**: pódio 🥇🥈🥉 e classificação por faturamento, atendimentos, ticket médio, % da meta ou clientes novos, com subida/descida de posição e botão para compartilhar no grupo do WhatsApp.
+  - **Desempenho**: faturado × meta por barbeiro, evolução das últimas 8 semanas, atendimentos por dia da semana, participação no faturamento e comparativo (clientes, novos, fidelização, ticket, comissão, faltas).
+  - **Metas semanais**: meta padrão por barbeiro e meta diferente só para uma semana (feriado, férias), com sugestão automática (média das últimas 4 semanas + 10%).
+  - **Comissões**: valor a pagar por semana ou mês, extrato pelo WhatsApp e lançamento direto em Despesas.
+  - **Perfil do barbeiro**: semana, mês, meta, fidelização, 12 semanas de faturamento, serviços e clientes que mais voltam.
+- **Atendimento por barbeiro**: o barbeiro é o primeiro campo do atendimento (obrigatório); o app sugere o barbeiro preferido do cliente.
+- **Painel** com meta do mês, gastos, líquido e o ranking da semana. Escolhendo um barbeiro no filtro, vira “Minha semana”: meta, quanto falta e quanto precisa por dia.
+- **Agenda** (dia, 3 dias, semana, mês, lista) com cor por barbeiro, arrastar e soltar, lembretes no WhatsApp e sincronização com o Google Agenda de cada barbeiro.
+- **Clientes**: barbeiro preferido, corte de sempre, ficha do corte (máquina/pente, estilo, produtos), histórico com o barbeiro de cada visita, retorno e indicações.
+- **Receitas, Despesas, Serviços (com custo de materiais e Preço certo) e Relatórios**.
+- **Dados de exemplo**: no primeiro acesso, “Ver com dados de exemplo” monta uma barbearia fictícia com 4 barbeiros para explorar. Um toque apaga tudo.
+
+## Publicar no GitHub Pages
+
+1. Em **Settings → Pages**, escolha *Deploy from a branch*, branch `main`, pasta `/ (root)`.
+2. O app fica em `https://igordnavarro.github.io/barber_app/`.
+
+> ⚠️ Nenhum dado de cliente vai para o repositório. Tudo fica salvo no aparelho (e, se configurado, numa planilha Google da barbearia).
+
+## Usar em vários aparelhos (gestor + barbeiros)
+
+1. Crie uma planilha Google vazia para a barbearia e compartilhe como **Editor** com os e-mails da equipe.
+2. Configure o Client ID do Google (passo a passo em **Config → Google Agenda**) com as APIs **Google Calendar** e **Google Sheets** ativas e a origem `https://igordnavarro.github.io`.
+3. Em **Config → Sincronização**, cole o link da planilha e clique em **Sincronizar agora**.
+4. Nos outros aparelhos: **Config → Usar em outro aparelho** e escaneie o QR code.
+
+## Backup
+
+Em **Config → Backup** dá para baixar uma cópia `.json` dos dados a qualquer momento.
