@@ -1,6 +1,6 @@
 # Barber CRM 💈
 
-**Versão 1.0.0** — veja o [histórico de versões](CHANGELOG.md).
+**Versão 1.1.0** — veja o [histórico de versões](CHANGELOG.md).
 
 CRM e gestão completa de barbearia em um único arquivo (`index.html`), feito para rodar no GitHub Pages. Nasceu do Mentha CRM (estúdio de nail design) e foi adaptado para barbearia, com **gestão de equipe**.
 
@@ -15,12 +15,19 @@ CRM e gestão completa de barbearia em um único arquivo (`index.html`), feito p
   - **Metas semanais**: meta padrão por barbeiro e meta diferente só para uma semana (feriado, férias), com sugestão automática (média das últimas 4 semanas + 10%).
   - **Comissões**: valor a pagar por semana ou mês, extrato pelo WhatsApp e lançamento direto em Despesas.
   - **Perfil do barbeiro**: semana, mês, meta, fidelização, 12 semanas de faturamento, serviços e clientes que mais voltam.
+- **Clube de assinatura** (menu 👑 Clube):
+  - **Planos e comissões**: valor mensal, serviços incluídos, limite de visitas, dias em que vale (ex.: plano de segunda a quinta), bônus para quem vender e a comissão de cada barbeiro no plano. Quatro modelos: valor da visita (mensalidade ÷ visitas, recomendado), pote do mês rateado pelos atendimentos, % do preço de tabela e valor fixo por visita. Simulador mostra quanto vale cada visita e quanto fica para a barbearia.
+  - **Assinantes**: início, dia de cobrança, forma de pagamento, quem vendeu, cancelamento com motivo; controle de pagamento mês a mês (pago, a vencer, atrasado), cobrança pelo WhatsApp e “marcar todos como pagos” para cartão recorrente.
+  - **Visão geral**: assinantes ativos, MRR, churn, mensalidades recebidas, ticket, uso do plano, comissões do clube, ponto de equilíbrio e pendências; gráficos de evolução, MRR por plano, assinaturas × avulso, churn mensal, assinantes por plano, uso e valor da visita, visitas por barbeiro e por dia da semana; listas de risco de cancelamento, candidatos a assinar e motivos de cancelamento.
+  - No atendimento, o app reconhece o assinante, mostra o uso do mês e zera os serviços do plano.
+- **Gestão de comissões**: comissão padrão e por serviço no cadastro do barbeiro, comissão em cada plano, bônus de venda de assinatura, vales/adiantamentos e extrato (avulsos + assinaturas + bônus − vales) com envio pelo WhatsApp e lançamento em Despesas.
+- **Clientes**: filtros Assinantes, Não assinantes e Candidatos ao clube; coluna e ficha com o plano e a situação do pagamento.
 - **Atendimento por barbeiro**: o barbeiro é o primeiro campo do atendimento (obrigatório); o app sugere o barbeiro preferido do cliente.
 - **Painel** com meta do mês, gastos, líquido e o ranking da semana. Escolhendo um barbeiro no filtro, vira “Minha semana”: meta, quanto falta e quanto precisa por dia.
 - **Agenda** (dia, 3 dias, semana, mês, lista) com cor por barbeiro, arrastar e soltar, lembretes no WhatsApp e sincronização com o Google Agenda de cada barbeiro.
 - **Clientes**: barbeiro preferido, corte de sempre, ficha do corte (máquina/pente, estilo, produtos), histórico com o barbeiro de cada visita, retorno e indicações.
 - **Receitas, Despesas, Serviços (com custo de materiais e Preço certo) e Relatórios**.
-- **Dados de exemplo**: no primeiro acesso, “Ver com dados de exemplo” monta uma barbearia fictícia com 4 barbeiros para explorar. Um toque apaga tudo.
+- **Dados de exemplo**: o app abre com uma barbearia fictícia (4 barbeiros, 6 meses de histórico, clube com 4 planos; o barbeiro destaque produz cerca de R$ 30 mil por mês). Um toque em “Apagar exemplo e começar” deixa o app zerado.
 
 ## Publicar no GitHub Pages
 

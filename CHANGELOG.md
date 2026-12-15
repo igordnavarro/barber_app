@@ -2,6 +2,17 @@
 
 Cada versão publicada fica marcada no GitHub (aba **Releases**).
 
+## V1 — 1.1.0 (14/12/2026)
+
+**Clube de assinatura e gestão de comissões**
+- Novo menu **👑 Clube**: planos (valor, serviços, limite, dias válidos, bônus de venda), assinantes com controle de pagamento mensal e visão geral com 8 gráficos (assinantes, MRR, churn, assinaturas × avulso, uso e valor da visita, por barbeiro e por dia da semana).
+- Comissão por barbeiro em cada plano, com 4 modelos: valor da visita, pote rateado, % da tabela e valor fixo.
+- Cadastro do barbeiro com comissão padrão e por serviço; extrato com avulsos, assinaturas, bônus de venda e vales.
+- Clientes: filtros de assinantes, não assinantes e candidatos ao clube.
+- Faturamento do Painel, Receitas e Relatórios inclui as mensalidades recebidas.
+- O app abre com dados de exemplo; o barbeiro destaque produz cerca de R$ 30 mil por mês.
+- No celular, Configurações fica no ícone ⚙️ do topo.
+
 ## V1 — 1.0.0 (14/12/2026)
 
 **Primeira versão, a partir do Mentha CRM 2.8.1**
