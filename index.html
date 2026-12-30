@@ -598,7 +598,7 @@ body.locked{overflow:hidden}
 <script>
 /* ================= utilidades ================= */
 const KEY='barber_crm_v1';
-const APP_VERSION='1.3.0';
+const APP_VERSION='1.3.1';
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const p2=n=>String(n).padStart(2,'0');
@@ -1278,7 +1278,7 @@ function loadDemo(){if(db.appts.length&&!db.demo&&!confirm('Isso substitui os da
  const d=buildDemo();localStorage.setItem(KEY,JSON.stringify(d));db=load();baseline();save({baseline:true});_first=null;_vix=null;eqWeek=wkMon(todayISO());cur=todayISO().slice(0,7);go('painel');toast('Dados de exemplo carregados 👀')}
 /* ===== login Google (Firebase): configuração ===== */
 // Cole aqui o firebaseConfig do projeto para ligar o login em todos os aparelhos (não é segredo: a proteção fica nas regras do Firestore)
-var FB_CONFIG=null;
+var FB_CONFIG={apiKey:"AIzaSyBvwx2YAC2Wx6MNeVdca7oyMRI-g7K7LmY",authDomain:"barber--crm.firebaseapp.com",projectId:"barber--crm",storageBucket:"barber--crm.firebasestorage.app",messagingSenderId:"3734997330",appId:"1:3734997330:web:b53cbc08b6be0e4603528b"};
 var FB_CADASTRO=true; // true = qualquer dono de barbearia pode criar a dele ao entrar; false = só equipes já liberadas
 var FB_SDK='https://www.gstatic.com/firebasejs/10.14.1/',FB_KEY='barber_fb',FB_OWNER='barber_fb_owner';
 function fbConf(){if(FB_CONFIG&&FB_CONFIG.apiKey)return FB_CONFIG;try{return JSON.parse(localStorage.getItem(FB_KEY)||'null')}catch(e){return null}}
@@ -2566,7 +2566,7 @@ function fbCard(){const c=fbConf()||{},hard=!!(FB_CONFIG&&FB_CONFIG.apiKey);
    ${acc.map(a=>`<div class="li"><div class="grow"><b>${esc(a.email)}</b>${a.nome?`<span class="small muted">${esc(a.nome)}</span>`:''}</div><button class="btn sm ghost danger" onclick="fbDelAcc('${esc(a.email)}')">Remover</button></div>`).join('')||'<div class="small muted">Só você por enquanto.</div>'}
    ${pend.length?`<button class="btn soft" style="margin-top:10px" onclick="fbAddEquipe()">Liberar os ${pend.length} barbeiros com e-mail cadastrado</button>`:''}
    <div class="row" style="margin-top:8px"><label class="f">Outro e-mail Google<input id="fbAe" type="email" placeholder="nome@gmail.com"></label><button class="btn ghost" style="align-self:end;margin-bottom:12px" onclick="fbAddAcc()">Liberar</button></div>`:''}
-  <div class="chips" style="margin-top:12px">${fbActive()?'<button class="btn ghost" onclick="fbLogout()">Sair da conta</button>':'<button class="btn" onclick="fbLogin()">Entrar com Google</button>'}<button class="btn ghost" onclick="fbHelp()">Regras e ajuda</button>${hard?'':'<button class="btn ghost danger sm" onclick="fbOffCfg()">Desligar login</button>'}</div></div>`}
+  <div class="chips" style="margin-top:12px">${fbActive()?'<button class="btn ghost" onclick="fbLogout()">Sair da conta</button>':'<button class="btn" onclick="fbLogin()">Entrar com Google</button>'}${hard?'':'<button class="btn ghost" onclick="fbHelp()">Regras e ajuda</button>'}${hard?'':'<button class="btn ghost danger sm" onclick="fbOffCfg()">Desligar login</button>'}</div></div>`}
 
 /* ================= init ================= */
 $('prevM').onclick=()=>{cur=addM(cur,-1);agDate=cur+'-01';agFrom='';agTo='';render()};

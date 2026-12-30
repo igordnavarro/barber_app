@@ -2,6 +2,10 @@
 
 Cada versão publicada fica marcada no GitHub (aba **Releases**).
 
+## V1 — 1.3.1 (29/12/2026)
+
+- Login com Google ligado em todos os aparelhos (projeto Firebase `barber--crm`). As instruções técnicas do Firebase não aparecem mais para os usuários.
+
 ## V1 — 1.3.0 (29/12/2026)
 
 **Login pronto para várias barbearias**
