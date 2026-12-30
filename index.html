@@ -561,6 +561,13 @@ input::placeholder,textarea::placeholder{color:#6E6E7C}
 @media(max-width:820px){nav.tabs button[data-t=config]{display:none}.cfg-m{display:grid}}
 .chip.ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 details.sect>summary{cursor:pointer;font-weight:600;margin-bottom:6px}
+#fbGate{position:fixed;inset:0;z-index:9999;background:var(--bg);display:none;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#fbGate.on{display:flex}
+#fbGate .box{max-width:380px;width:100%;text-align:center;background:var(--surface);border:1px solid var(--gray);border-radius:18px;padding:30px 22px}
+#fbGate img{width:76px;height:76px}#fbGate h2{margin:12px 0 4px}
+body.locked{overflow:hidden}
+.gbtn{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:0;border-radius:999px;padding:12px 22px;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit}
+.gbtn[disabled]{opacity:.6;cursor:default}
 </style>
 </head>
 <body>
@@ -591,7 +598,7 @@ details.sect>summary{cursor:pointer;font-weight:600;margin-bottom:6px}
 <script>
 /* ================= utilidades ================= */
 const KEY='barber_crm_v1';
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const p2=n=>String(n).padStart(2,'0');
@@ -634,7 +641,7 @@ function defaults(){
  history,
  settings:{taxaCancelPct:50,taxaCredito:3.09,taxaDebito:0.89,usarTaxa:false,dizimoPct:0,retornoDias:20,retMin:15,retMax:30,duracaoPadrao:40,gClientId:'',gCalendarId:'primary',profs:[{id:'b1',nome:'Barbeiro 1',cor:'#8B5CF6',cal:'',funcao:'Barbeiro',comissao:50,metaFat:2000,metaN:40,ativo:true,tel:''},{id:'b2',nome:'Barbeiro 2',cor:'#38BDF8',cal:'',funcao:'Barbeiro',comissao:50,metaFat:2000,metaN:40,ativo:true,tel:''}],calList:[],gSheetId:'',lastSheetSync:''}};
 }
-function migrate(d){d.materiais=d.materiais||[];d.metasSem=d.metasSem||{};d.planos=d.planos||[];d.assin=d.assin||[];d.vales=d.vales||[];try{pcSeed(d)}catch(e){console.error(e)}if(!Array.isArray(d.settings.profs)||!d.settings.profs.length)d.settings.profs=defaults().settings.profs;d.settings.profs.forEach((p,i)=>{if(!p.id)p.id='b'+uid();if(p.comissao==null)p.comissao=50;if(p.metaFat==null)p.metaFat=0;if(p.metaN==null)p.metaN=0;if(p.ativo==null)p.ativo=true;if(!p.funcao)p.funcao='Barbeiro'});const p0=d.settings.profs[0].nome;(d.appts||[]).forEach(a=>{if(!a.prof)a.prof=p0});return d}
+function migrate(d){d.materiais=d.materiais||[];d.metasSem=d.metasSem||{};d.planos=d.planos||[];d.assin=d.assin||[];d.vales=d.vales||[];try{pcSeed(d)}catch(e){console.error(e)}if(!Array.isArray(d.settings.profs)||!d.settings.profs.length)d.settings.profs=defaults().settings.profs;d.settings.profs.forEach((p,i)=>{if(!p.id)p.id='b'+uid();if(p.comissao==null)p.comissao=50;if(p.metaFat==null)p.metaFat=0;if(p.metaN==null)p.metaN=0;if(p.ativo==null)p.ativo=true;if(!p.funcao)p.funcao='Barbeiro'});const p0=d.settings.profs[0].nome;(d.appts||[]).forEach(a=>{if(!a.prof&&!a.semProf)a.prof=p0;if(a.prof&&a.semProf)delete a.semProf});return d}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){const d=defaults();return migrate(Object.assign(d,s,{settings:Object.assign(d.settings,s.settings||{})}))}}catch(e){}return defaults()}
 const COLS=['clients','appts','expenses','services','fixed','materiais','planos','assin','vales'];let _cache=null,_metaKey='';
 function recKey(r){const{_u,...x}=r;return JSON.stringify(x)}
@@ -684,7 +691,7 @@ function stats(m){
  PL.forEach(p=>{const k='Mensalidades';porPag[k]=(porPag[k]||0)+p.valor});ap.forEach(a=>{const p=a.pagamento||'Não informado';if(receita(a))porPag[p]=(porPag[p]||0)+receita(a);if(isCanc(a)){const k=cancLabel(a);porServ[k]=porServ[k]||{n:0,v:0};porServ[k].n++;porServ[k].v+=+a.taxa||0;return}(a.items||[]).forEach(i=>{const k=i.servico||'Outros';porServ[k]=porServ[k]||{n:0,v:0};porServ[k].n++;porServ[k].v+=+i.valor||0})});
  return{mens,ap,ex,fat,gasto,lucro:fat-gasto,pago,pend:Math.max(0,(ex.length?gasto:0)-pago),bruto,taxas:Math.max(0,bruto-fat),porPag,porServ,fromHist,n:vap.reduce((t,a)=>t+nAt(a),0),vis:vap.length,vap,cancN:cap.length,cancV:cap.reduce((t,a)=>t+(+a.taxa||0),0)};
 }
-function clientStats(){const td=todayISO(),cs={};db.appts.forEach(a=>{if(!a.clientId)return;const s=cs[a.clientId]=cs[a.clientId]||{n:0,total:0,last:'',future:'',canc:0};if(a.status==='realizado'){if(isVisit(a))s.n++;s.total+=rec(a);if(isVisit(a)&&a.data>s.last)s.last=a.data}else if(isCanc(a)){s.canc++;s.total+=+a.taxa||0}else if(a.status==='agendado'&&a.data>=td){if(!s.future||a.data<s.future)s.future=a.data}});return cs}
+function clientStats(){const td=todayISO(),cs={};db.appts.forEach(a=>{if(!a.clientId)return;const s=cs[a.clientId]=cs[a.clientId]||{n:0,total:0,last:'',future:'',canc:0};if(a.status==='realizado'){if(isVisit(a))s.n++;s.total+=rec(a);if(isVisit(a)&&a.data>s.last)s.last=a.data}else if(isCanc(a)){s.canc++;s.total+=+a.taxa||0}else if(a.status==='agendado'&&a.data>=td){if(!s.future||a.data<s.future)s.future=a.data}});db.clients.forEach(c=>{if(c.ultimaVisita){const s=cs[c.id]=cs[c.id]||{n:0,total:0,last:'',future:'',canc:0};if(c.ultimaVisita>s.last)s.last=c.ultimaVisita}});return cs}
 function needSchedule(cs){const td=todayISO(),rd=+db.settings.retornoDias||21;return db.clients.filter(c=>c.status!=='Inativo').map(c=>({c,s:cs[c.id]})).filter(x=>x.s&&x.s.last&&!x.s.future&&dDiff(x.s.last,td)>rd).map(x=>({c:x.c,last:x.s.last,dias:dDiff(x.s.last,td)})).sort((a,b)=>a.dias-b.dias)}
 function newClient(o){return Object.assign({id:uid(),nome:'',telefone:'',nascimento:'',instagram:'',cpf:'',endereco:'',bairro:'',cidade:'',profissao:'',origem:'',indicadaPor:'',status:'Ativo',barbeiro:'',estilo:'',alergiaDesc:'',obs:'',criadoEm:todayISO()},o)}
 
@@ -1268,9 +1275,16 @@ function buildDemo(){
  return d}
 function loadDemo(){if(db.appts.length&&!db.demo&&!confirm('Isso substitui os dados deste aparelho por dados de exemplo. Continuar?'))return;
  const d=buildDemo();localStorage.setItem(KEY,JSON.stringify(d));db=load();baseline();save({baseline:true});_first=null;_vix=null;eqWeek=wkMon(todayISO());cur=todayISO().slice(0,7);go('painel');toast('Dados de exemplo carregados 👀')}
-// Nesta fase o app já abre com dados de exemplo para navegar (exceto num aparelho configurado para sincronizar)
+/* ===== login Google (Firebase): configuração ===== */
+// Cole aqui o firebaseConfig do projeto para ligar o login em todos os aparelhos (não é segredo: a proteção fica nas regras do Firestore)
+var FB_CONFIG=null;
+var FB_DONOS=['menhousefb@gmail.com'];
+var FB_SDK='https://www.gstatic.com/firebasejs/10.14.1/',FB_KEY='barber_fb',FB_OWNER='barber_fb_owner';
+function fbConf(){if(FB_CONFIG&&FB_CONFIG.apiKey)return FB_CONFIG;try{return JSON.parse(localStorage.getItem(FB_KEY)||'null')}catch(e){return null}}
+function fbOn(){const c=fbConf();return!!(c&&c.apiKey&&c.projectId)}
+// Nesta fase o app já abre com dados de exemplo para navegar (exceto num aparelho configurado para sincronizar ou com login)
 try{const raw=localStorage.getItem(KEY),o=raw?JSON.parse(raw):null;
- if(!/#setup=/.test(location.hash)&&(!o||(o.demo&&o.demo!==DEMO_V)||(!o.appts?.length&&!o.clients?.length&&!(o.settings||{}).gClientId))){localStorage.setItem(KEY,JSON.stringify(buildDemo()));db=load();baseline()}}catch(e){console.error('demo',e)}
+ if(!/#setup=/.test(location.hash)&&!fbOn()&&(!o||(o.demo&&o.demo!==DEMO_V)||(!o.appts?.length&&!o.clients?.length&&!(o.settings||{}).gClientId))){localStorage.setItem(KEY,JSON.stringify(buildDemo()));db=load();baseline()}}catch(e){console.error('demo',e)}
 
 /* ================= PAINEL ================= */
 function rPainel(v){
@@ -1659,6 +1673,7 @@ function clientForm(id){
  <label class="f">Nome completo<input id="cN" value="${esc(c.nome)}"></label>
  <div class="row"><label class="f">Telefone / WhatsApp<input id="cT" inputmode="tel" value="${esc(c.telefone)}"></label><label class="f">Data de nascimento<input id="cB" type="date" value="${c.nascimento||''}"></label></div>
  <div class="row"><label class="f">Instagram<input id="cI" value="${esc(c.instagram)}"></label><label class="f">CPF<input id="cCpf" value="${esc(c.cpf||'')}"></label></div>
+ <label class="f">E-mail<input id="cEm" type="email" value="${esc(c.email||'')}"></label>
  <label class="f">Endereço<input id="cE" value="${esc(c.endereco)}"></label>
  <div class="row"><label class="f">Bairro<input id="cBa" value="${esc(c.bairro)}"></label><label class="f">Cidade<input id="cCi" value="${esc(c.cidade)}"></label><label class="f">Estado<input id="cUf" value="${esc(c.estado||'')}" style="max-width:90px"></label></div>
  <div class="row"><label class="f">Profissão<input id="cP" value="${esc(c.profissao)}"></label><label class="f">Status<select id="cS">${opts(['Ativo','Inativo'],c.status)}</select></label></div>
@@ -1669,7 +1684,7 @@ function clientForm(id){
  <label class="f">Observações<textarea id="cOb">${esc(c.obs)}</textarea></label>
  <label class="ck"><input type="checkbox" id="cSr" ${c.semRetorno?'checked':''}> Não incluir no relatório de retorno (cliente esporádico, de passagem…)</label>`,
  {onSave:()=>{const nome=$('cN').value.trim();if(!nome)return toast('Informe o nome');if(db.clients.some(x=>x.id!==c.id&&norm(x.nome)===norm(nome)))return toast('Já existe um cliente com esse nome');
-  Object.assign(c,{semRetorno:!!($('cSr')&&$('cSr').checked),nome,telefone:$('cT').value.trim(),nascimento:$('cB').value,instagram:$('cI').value.trim(),cpf:$('cCpf').value.trim(),endereco:$('cE').value.trim(),bairro:$('cBa').value.trim(),cidade:$('cCi').value.trim(),estado:$('cUf').value.trim(),profissao:$('cP').value.trim(),status:$('cS').value,origem:$('cO').value.trim(),indicadaPor:$('cIn').value.trim(),indicadaPorId:(()=>{const v=$('cIn').value.trim();if(norm(v)===norm(c.indicadaPor)&&c.indicadaPorId)return c.indicadaPorId;const r=db.clients.find(x=>x.id!==c.id&&norm(x.nome)===norm(v));return r?r.id:''})(),barbeiro:$('cBb').value,estilo:$('cEs').value.trim(),alergiaDesc:$('cA').value.trim(),obs:$('cOb').value.trim()});
+  Object.assign(c,{semRetorno:!!($('cSr')&&$('cSr').checked),nome,telefone:$('cT').value.trim(),nascimento:$('cB').value,instagram:$('cI').value.trim(),cpf:$('cCpf').value.trim(),email:$('cEm').value.trim(),endereco:$('cE').value.trim(),bairro:$('cBa').value.trim(),cidade:$('cCi').value.trim(),estado:$('cUf').value.trim(),profissao:$('cP').value.trim(),status:$('cS').value,origem:$('cO').value.trim(),indicadaPor:$('cIn').value.trim(),indicadaPorId:(()=>{const v=$('cIn').value.trim();if(norm(v)===norm(c.indicadaPor)&&c.indicadaPorId)return c.indicadaPorId;const r=db.clients.find(x=>x.id!==c.id&&norm(x.nome)===norm(v));return r?r.id:''})(),barbeiro:$('cBb').value,estilo:$('cEs').value.trim(),alergiaDesc:$('cA').value.trim(),obs:$('cOb').value.trim()});
   if(!id)db.clients.push(c);db.appts.forEach(a=>{if(a.clientId===c.id)a.cliente=c.nome});save();closeModal();render();toast('Cliente salvo')},extra:id?`<button class="btn ghost danger" onclick="delClient('${id}')">Excluir</button>`:''});
 }
 function delClient(id){if(!confirm('Excluir este cliente? Os atendimentos dele ficam no histórico.'))return;const c=client(id);db.appts.forEach(a=>{if(a.clientId===id){a.cliente=c.nome;a.clientId=''}});db.clients=db.clients.filter(x=>x.id!==id);save();closeModal();render()}
@@ -1865,7 +1880,7 @@ function rConfig(v){
   <label class="f">Lista de clientes (.csv)<input type="file" accept=".csv,text/csv" onchange="readFile(this,importClientsCSV)"></label>
   <div class="small muted">Colunas aceitas: Nome, Telefone, Nascimento, Instagram, Origem. Clientes repetidos são ignorados.</div>
  </div>
- <div class="card"><h3>☁️ Sincronização entre aparelhos ${canSync()&&db.syncedAt?'<span class="pill ok r">ativa</span>':''}</h3>
+ <div class="card" ${fbOn()?'style="display:none"':''}><h3>☁️ Sincronização entre aparelhos ${!fbActive()&&canSync()&&db.syncedAt?'<span class="pill ok r">ativa</span>':''}</h3>
   <div class="small muted" style="margin-bottom:10px">Os dados ficam numa aba oculta (<b>CRM_dados</b>) de uma planilha Google da barbearia. Todo aparelho que entrar com o Google (gestor e barbeiros) usa os mesmos dados, e cada alteração é enviada em segundos.</div>
   <label class="f">Link ou ID da planilha da barbearia<input id="sSh" value="${esc(st.gSheetId||'')}" placeholder="https://docs.google.com/spreadsheets/d/..."></label>
   <div class="small" style="margin-bottom:10px">${!db.settings.gClientId?'⚠️ Configure o Client ID do Google acima.':!gReady()?'Não conectado neste aparelho.':db.syncedAt?'Última sincronização: '+new Date(db.syncedAt).toLocaleString('pt-BR'):'Ainda não sincronizado.'}</div>
@@ -1879,6 +1894,7 @@ function rConfig(v){
   <div class="small">Barber CRM <b>versão ${APP_VERSION}</b></div>
   <div class="small muted" style="margin-top:6px"><a href="https://github.com/igordnavarro/barber_app/releases" target="_blank">Ver novidades de cada versão</a></div>
  </div>
+ ${fbCard()}
  <div class="card"><h3>💾 Backup</h3>
   <div class="small muted" style="margin-bottom:10px">Cópia de segurança em arquivo. Com a sincronização ativa, não é preciso usar para levar os dados a outro aparelho.</div>
   <div class="chips"><button class="btn" onclick="exportJSON()">⬇ Baixar backup</button><label class="btn ghost" style="cursor:pointer">⬆ Restaurar backup<input type="file" accept=".json" hidden onchange="readFile(this,importJSON)"></label></div>
@@ -1890,7 +1906,10 @@ function rConfig(v){
 function saveSettings(){const st=db.settings;const g=k=>$(k)?$(k).value:null;if(g('sG')!==null){st.gClientId=g('sG').trim();st.gCalendarId=g('sGc').trim()||'primary';PROFS().forEach((p,i)=>{if($('sPc'+i))p.cal=$('sPc'+i).value});gEv.key=''}if(g('sSh')!==null){st.gSheetId=g('sSh').trim();sheetTabs=null}if(g('sTcx')!==null)st.taxaCancelPct=Math.max(0,+g('sTcx')||0);if(g('sTc')!==null){st.usarTaxa=!!($('sUt')&&$('sUt').checked);st.taxaCredito=+g('sTc')||0;st.taxaDebito=+g('sTd')||0;st.dizimoPct=+g('sDz')||0;st.retornoDias=+g('sRd')||20;st.duracaoPadrao=+g('sDu')||40}save();if(st.gClientId)loadGsi();render();toast('Configurações salvas')}
 function readFile(inp,fn){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{fn(r.result)}catch(e){console.error(e);toast('Erro ao ler o arquivo: '+e.message)}inp.value=''};r.readAsText(f,'utf-8')}
 function exportJSON(){const b=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`mentha-backup-${todayISO()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-function importJSON(t){const d=JSON.parse(t);if(!d.clients||!d.appts)return toast('Arquivo de backup inválido');if(!confirm('Substituir os dados atuais pelo backup?'))return;const def=defaults();db=migrate(Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{})}));save({baseline:true});render();toast('Backup restaurado ✓');if(canSync()&&gReady())syncNow(true)}
+function importJSON(t){const d=JSON.parse(t);if(!d.clients||!d.appts)return toast('Arquivo de backup inválido');if(!confirm(fbActive()?'Substituir os dados da barbearia (neste aparelho e na nuvem) pelo backup?':'Substituir os dados atuais pelo backup?'))return;delete d.demo;const def=defaults();db=migrate(Object.assign(def,d,{settings:Object.assign(def.settings,d.settings||{})}));
+ prof='';try{localStorage.setItem('barber_prof','')}catch(e){}try{_first=null;_vix=null}catch(e){}if(db.appts.length){const L=db.appts.reduce((m,a)=>a.data>m?a.data:m,'');if(L)cur=L.slice(0,7)}
+ save({baseline:true});render();const msg=`Backup restaurado ✓ ${db.clients.length} clientes, ${db.appts.length} atendimentos, ${(db.assin||[]).length} assinaturas`;
+ if(fbActive()){db.updatedAt=Date.now();fbPut(db).then(()=>{db.remoteU=String(db.updatedAt);db.syncedAt=Date.now();save({baseline:true});syncUI('ok');toast(msg+' · salvo na nuvem ☁️')}).catch(e=>toast('Nuvem: '+fbMsg(e)))}else{toast(msg);if(canSync()&&cloudReady())syncNow(true)}}
 
 /* ===== CSV ===== */
 function parseCSV(t){t=t.replace(/^\uFEFF/,'');const first=t.split('\n')[0];const d=first.split(';').length>first.split(',').length?';':',';const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}else if(ch==='"')q=true;else if(ch===d){row.push(f);f=''}else if(ch==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(ch!=='\r')f+=ch}if(f||row.length){row.push(f);rows.push(row)}return rows}
@@ -2203,15 +2222,15 @@ async function syncSheetNow(){if(!sheetReady(syncSheetNow))return;try{if(!sheetT
 
 /* ================= SINCRONIZAÇÃO (aba oculta na planilha) ================= */
 const SYNC_TAB='CRM_dados';let syncT=null,syncing=false,syncAgain=false,syncMsg='';
-function canSync(){return!!(db.settings.gClientId&&sheetId()&&db.settings.syncOn!==false)}
+function canSync(){return fbActive()||!!(db.settings.gClientId&&sheetId()&&db.settings.syncOn!==false)}
 function isPristine(d){return!(d.clients||[]).length&&!(d.appts||[]).length}
-function schedulePush(){if(!canSync()||!gReady())return syncUI();clearTimeout(syncT);syncT=setTimeout(()=>syncNow(true),2500);syncUI('pend')}
+function schedulePush(){if(!canSync()||!cloudReady())return syncUI();clearTimeout(syncT);syncT=setTimeout(()=>syncNow(true),2500);syncUI('pend')}
 async function sReq(path,o={}){const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheetId())+path,Object.assign({},o,{headers:{Authorization:'Bearer '+gToken.t,'Content-Type':'application/json'}}));const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error((j.error&&j.error.message)||('erro '+r.status));e.status=r.status;throw e}return j}
 async function enc(str){if(window.CompressionStream){const cs=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));const u=new Uint8Array(await new Response(cs).arrayBuffer());let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return['gz64',btoa(b)]}return['json',str]}
 async function dec(kind,s){if(kind!=='gz64')return s;const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).text()}
 const rng=r=>'/values/'+encodeURIComponent(SYNC_TAB+'!'+r);
-async function remoteGet(){let j;try{j=await sReq(rng('A1:D400'))}catch(e){if(e.status===400)return null;throw e}const v=j.values||[];if(!v[0]||v[0][0]!=='MENTHA_CRM')return null;const n=+v[0][3]||0;const s=v.slice(1,1+n).map(r=>r[0]||'').join('');return JSON.parse(await dec(v[0][2],s))}
-async function remotePut(d){const[kind,s]=await enc(JSON.stringify(d));const CH=45000,parts=[];for(let i=0;i<s.length;i+=CH)parts.push(s.slice(i,i+CH));if(parts.length>390)throw new Error('dados grandes demais para a planilha');
+async function shGet(){let j;try{j=await sReq(rng('A1:D400'))}catch(e){if(e.status===400)return null;throw e}const v=j.values||[];if(!v[0]||v[0][0]!=='MENTHA_CRM')return null;const n=+v[0][3]||0;const s=v.slice(1,1+n).map(r=>r[0]||'').join('');return JSON.parse(await dec(v[0][2],s))}
+async function shPut(d){const[kind,s]=await enc(JSON.stringify(d));const CH=45000,parts=[];for(let i=0;i<s.length;i+=CH)parts.push(s.slice(i,i+CH));if(parts.length>390)throw new Error('dados grandes demais para a planilha');
  const meta=await sReq('?fields=sheets.properties(title,sheetId)');if(!meta.sheets.some(x=>x.properties.title===SYNC_TAB))await sReq(':batchUpdate',{method:'POST',body:JSON.stringify({requests:[{addSheet:{properties:{title:SYNC_TAB,hidden:true,gridProperties:{rowCount:400,columnCount:4}}}}]})});
  const values=[['MENTHA_CRM',String(d.updatedAt||0),kind,String(parts.length)],...parts.map(x=>[x,'','',''])];
  await sReq(rng('A1:D'+values.length)+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values})});
@@ -2224,10 +2243,10 @@ function mergeDb(L,R){const lu=+L.updatedAt||0,ru=+R.updatedAt||0,N=ru>=lu?R:L,O
  out.goals=Object.assign({},M2.goals,M.goals);out.settings=Object.assign({},M2.settings,M.settings);out.history=Object.assign({},M2.history,M.history);
  if(!out.settings.gClientId)out.settings.gClientId=L.settings.gClientId;out.gDelQ=L.gDelQ||[];out.deleted=del;out.updatedAt=Math.max(lu,ru);out.metaU=Math.max(+L.metaU||0,+R.metaU||0);return out}
 function sig(d){return COLS.map(c=>(d[c]||[]).map(r=>r.id+':'+(r._u||0)).sort().join(',')).join('|')+'|'+(d.metaU||0)+'|'+Object.keys(d.deleted||{}).length}
-async function remoteHead(){try{const j=await sReq(rng('A1:D1'));const v=(j.values||[])[0];return v&&v[0]==='MENTHA_CRM'?String(v[1]):null}catch(e){if(e.status===400)return null;throw e}}
+async function shHead(){try{const j=await sReq(rng('A1:D1'));const v=(j.values||[])[0];return v&&v[0]==='MENTHA_CRM'?String(v[1]):null}catch(e){if(e.status===400)return null;throw e}}
 async function syncNow(quiet){
  if(!canSync()){if(!quiet){go('config');toast('Configure o Google primeiro (Config)')}return}
- if(!gReady()){if(!quiet)gConnect(syncNow);return}
+ if(!cloudReady()){if(!quiet){if(fbOn())fbGate();else gConnect(syncNow)}return}
  if(syncing){syncAgain=true;return}
  if(quiet&&$('modal').classList.contains('open')){clearTimeout(syncT);syncT=setTimeout(()=>syncNow(true),3000);return}
  syncing=true;clearTimeout(syncT);syncUI('run');
@@ -2237,7 +2256,7 @@ async function syncNow(quiet){
     const R=head?await remoteGet():null;const before=sig(db);let M=db;
     if(R){if(isPristine(db)&&!isPristine(R)){M=R;M.settings=Object.assign({},R.settings,{gClientId:db.settings.gClientId||R.settings.gClientId});adopted=true}else M=mergeDb(db,R)}
     M=migrate(Object.assign(defaults(),M,{settings:Object.assign(defaults().settings,M.settings||{})}));
-    const need=!R||sig(M)!==sig(R);
+    const need=R?sig(M)!==sig(R):!isPristine(M);
     if(need){const h2=await remoteHead();if(String(h2)!==String(head)){head=h2;continue}M.updatedAt=Math.max(+M.updatedAt||0,Date.now());await remotePut(M);pushed=true}
     M.remoteU=String(M.updatedAt||0);changed=sig(M)!==before;db=M;break}
   }
@@ -2246,14 +2265,14 @@ async function syncNow(quiet){
   if(changed&&!$('modal').classList.contains('open')&&tab!=='servicos')render();
   if(adopted)toast(`Dados baixados: ${db.clients.length} clientes, ${db.appts.length} atendimentos ✓`);else if(!quiet)toast(pushed||changed?'Sincronizado ✓':'Tudo em dia ✓');
  }catch(e){syncMsg='Erro: '+e.message;syncUI('err');if(e.status===401||(e.status===403&&/scope/i.test(e.message)))gToken=null;
-  if(e.status===403&&!/scope/i.test(e.message))toast('Sem permissão para gravar na planilha. Compartilhe a planilha da barbearia como Editor com o e-mail usado no app.');else if(!quiet||e.status)toast('Sincronização: '+e.message)}
+  if(e.code==='permission-denied')toast(fbMsg(e));else if(e.status===403&&!/scope/i.test(e.message))toast('Sem permissão para gravar na planilha. Compartilhe a planilha da barbearia como Editor com o e-mail usado no app.');else if(!quiet||e.status)toast('Sincronização: '+e.message)}
  finally{syncing=false;if(syncAgain){syncAgain=false;syncT=setTimeout(()=>syncNow(true),500)}}}
-setInterval(()=>{if(document.visibilityState==='visible'&&canSync()&&gReady()&&!syncing)syncNow(true)},45000);
+setInterval(()=>{if(document.visibilityState==='visible'&&canSync()&&cloudReady()&&!syncing)syncNow(true)},45000);
 function syncUI(st){const el=$('syncSt');if(!el)return;if(!canSync()){el.style.display='none';return}el.style.display='';
- if(!gReady()){el.className='sync-st warn';el.innerHTML='<i>☁️</i><span>Entrar p/ sincronizar</span>';el.title='Entrar com o Google para sincronizar os dados entre aparelhos';return}
+ if(!cloudReady()){el.className='sync-st warn';el.innerHTML='<i>☁️</i><span>Entrar p/ sincronizar</span>';el.title='Entrar com o Google para sincronizar os dados entre aparelhos';return}
  const m={run:['run','⟳','Sincronizando…'],pend:['pend','☁️','Salvando…'],err:['err','⚠️','Erro ao sincronizar'],ok:['ok','✓','Sincronizado']}[st||(db.syncedAt?'ok':'pend')];
  el.className='sync-st '+m[0];el.innerHTML=`<i>${m[1]}</i><span>${m[2]}</span>`;el.title=syncMsg||m[2]}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&canSync()&&gReady())syncNow(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&canSync()&&cloudReady())syncNow(true)});
 
 /* ===== configurar outro aparelho ===== */
 function setupLink(){const st=db.settings;const o={c:st.gClientId,s:st.gSheetId,p:PROFS().map(p=>[p.nome,p.cor,p.cal||''])};const b=btoa(unescape(encodeURIComponent(JSON.stringify(o))));return location.origin+location.pathname+'#setup='+encodeURIComponent(b)}
@@ -2389,6 +2408,131 @@ function retPainelCard(){const D=retData();const N=D.R.length;if(!N)return'';con
   <div class="small muted" style="margin-bottom:6px">${ok} de ${N} clientes de ${mNome(D.base)} já têm ${mNome(D.M1)} e ${mNome(D.M2)} marcados.</div>
   ${P.slice(0,4).map(r=>{const w=waLink(r.c.telefone,retMsg(r));return`<div class="li"><div class="grow"><b>${esc(r.c.nome)}</b><span class="small ${r.late?'':'muted'}" ${r.late?'style="color:var(--danger);font-weight:600"':''}>${r.late?`${r.dias} dias sem vir`:sitLabel(r,D)+(r.ate?' · até '+fds(r.ate):'')}</span></div>${w?`<a class="btn sm soft" target="_blank" href="${w}">Convidar</a>`:''}<button class="btn sm ghost" onclick="retAgendar('${r.c.id}')">Agendar</button></div>`}).join('')}
   ${P.length?`<a href="#" onclick="relTab='ret';try{localStorage.setItem('barber_reltab','ret')}catch(e){};go('relatorios');return false" style="display:inline-block;margin-top:8px;font-weight:600">Ver as ${P.length} em Relatórios ›</a>`:''}</div>`}
+/* ================= LOGIN GOOGLE (Firebase) ================= */
+// Os dados da barbearia ficam no Firestore, num documento ligado ao e-mail do dono.
+// Quem entra: o dono (FB_DONOS) e os e-mails que ele liberar (coleção "acessos").
+var GICON='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.7l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+var fbUser=null,fbDono='',fbPapel='',fbBusy=false,fbErr='',_fbInit=null;
+function fbActive(){return fbOn()&&!!fbUser&&!!fbDono}
+function cloudReady(){return fbActive()||gReady()}
+function fbSess(){try{return JSON.parse(localStorage.getItem('barber_fb_sess')||'null')}catch(e){return null}}
+function loadJS(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Object.assign(new Error('Não foi possível carregar o login (sem internet?)'),{code:'auth/network-request-failed'}));document.head.appendChild(s)})}
+function fbInit(){return _fbInit||(_fbInit=(async()=>{if(!window.firebase||!firebase.firestore){await loadJS(FB_SDK+'firebase-app-compat.js');await loadJS(FB_SDK+'firebase-auth-compat.js');await loadJS(FB_SDK+'firebase-firestore-compat.js')}
+ if(!firebase.apps.length)firebase.initializeApp(fbConf());await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);return firebase})().catch(e=>{_fbInit=null;throw e}))}
+function fbMsg(e){const c=(e&&e.code)||'';
+ if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return'Login cancelado.';
+ if(c==='auth/unauthorized-domain')return`Este endereço (${location.hostname}) não está liberado no Firebase: Authentication → Configurações → Domínios autorizados.`;
+ if(c==='auth/network-request-failed'||c==='unavailable')return'Sem internet. Tente de novo quando a conexão voltar.';
+ if(c==='auth/operation-not-allowed'||c==='auth/configuration-not-found')return'O login com Google ainda não foi ativado no Firebase (Authentication → Método de login → Google).';
+ if(c==='permission-denied')return'Sem permissão no Firebase: confira as regras do Firestore (Config → Login com Google → Regras e ajuda).';
+ if(c==='auth/invalid-api-key')return'A configuração do Firebase colada está errada (apiKey inválida).';
+ return(e&&e.message)||String(e)}
+function fbGate(msg){let g=$('fbGate');if(!g){g=document.createElement('div');g.id='fbGate';document.body.appendChild(g)}
+ const logo=(document.querySelector('.logo-img')||{}).src||'';const err=msg||fbErr;
+ g.innerHTML=`<div class="box"><img src="${logo}" alt=""><h2>${esc(db.settings.nomeBarbearia||'Barber CRM')}</h2>
+  <div class="small muted" style="margin-bottom:18px">Entre com a conta Google liberada para esta barbearia.</div>
+  <button class="gbtn" onclick="fbLogin()" ${fbBusy?'disabled':''}>${GICON}<span>${fbBusy?'Aguarde…':'Entrar com Google'}</span></button>
+  ${err?`<div class="small" style="margin-top:14px;color:var(--danger)">${esc(err)}</div>`:''}
+  <div class="small muted" style="margin-top:20px">Os dados ficam na nuvem do Firebase e só abrem para os e-mails autorizados pelo dono.</div></div>`;
+ g.classList.add('on');document.body.classList.add('locked')}
+function fbGateOff(){const g=$('fbGate');if(g)g.classList.remove('on');document.body.classList.remove('locked')}
+async function fbLogin(){fbBusy=true;fbErr='';fbGate();
+ try{await fbInit();const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await firebase.auth().signInWithPopup(p)}catch(e){if(/popup-blocked|operation-not-supported-in-this-environment/.test(e.code||'')){await firebase.auth().signInWithRedirect(p);return}throw e}
+ }catch(e){fbErr=fbMsg(e)}
+ fbBusy=false;if(!fbUser)fbGate()}
+async function fbOnAuth(u){
+ if(!u){fbUser=null;fbDono='';fbPapel='';syncUI();fbGate();return}
+ const em=(u.email||'').toLowerCase();let dono='',papel='';
+ try{if(FB_DONOS.includes(em)){dono=em;papel='dono'}
+  else{const s=await firebase.firestore().collection('acessos').doc(em).get();if(s.exists){dono=String(s.data().dono||'').toLowerCase();papel=s.data().papel||'gestor'}}
+ }catch(e){const ss=fbSess();if(e.code==='unavailable'&&ss&&ss.email===em){dono=ss.dono;papel=ss.papel}else{fbErr=fbMsg(e);await firebase.auth().signOut();return}}
+ if(!dono){fbErr=`O e-mail ${em} não tem acesso a esta barbearia. Peça ao dono para liberar em Config → Login com Google.`;await firebase.auth().signOut();return}
+ fbUser=u;fbDono=dono;fbPapel=papel;fbErr='';
+ try{localStorage.setItem('barber_fb_sess',JSON.stringify({email:em,dono,papel,ts:Date.now()}))}catch(e){}
+ // dados de exemplo, ou de outra barbearia, não se misturam com os da nuvem
+ let owner='';try{owner=localStorage.getItem(FB_OWNER)||''}catch(e){}
+ if(db.demo||(owner&&owner!==dono)){try{localStorage.removeItem(KEY)}catch(e){}db=defaults();baseline();try{_first=null;_vix=null}catch(e){}prof=''}
+ try{localStorage.setItem(FB_OWNER,dono)}catch(e){}
+ fbGateOff();render();syncUI();syncNow(true)}
+function fbBoot(){if(!fbOn())return;fbBusy=true;fbGate();
+ fbInit().then(()=>{firebase.auth().getRedirectResult().catch(e=>{fbErr=fbMsg(e);fbGate()});firebase.auth().onAuthStateChanged(u=>{fbBusy=false;fbOnAuth(u)})})
+ .catch(e=>{fbBusy=false;const ss=fbSess();if(!navigator.onLine&&ss&&ss.dono&&Date.now()-ss.ts<30*864e5){fbGateOff();toast('Sem internet: usando os dados guardados neste aparelho')}else{fbErr=fbMsg(e);fbGate()}})}
+async function fbLogout(){if(!confirm('Sair da conta Google neste aparelho?'))return;
+ const wipe=confirm('Apagar também os dados guardados neste aparelho?\n\nEles continuam salvos na nuvem e voltam quando alguém autorizado entrar de novo.');
+ try{if(fbActive()&&(+db.updatedAt||0)>(+db.syncedAt||0))await syncNow(true)}catch(e){}
+ if(wipe){try{localStorage.removeItem(KEY);localStorage.removeItem(FB_OWNER)}catch(e){}db=defaults();baseline()}
+ try{localStorage.removeItem('barber_fb_sess')}catch(e){}await firebase.auth().signOut();render()}
+
+/* --- dados na nuvem: documento barbearias/{dono} + partes compactadas --- */
+const fbDoc=()=>firebase.firestore().collection('barbearias').doc(fbDono);
+async function fbHead(){const s=await fbDoc().get();const m=s.exists?s.data():null;return m&&m.n?String(m.u):null}
+async function fbGet(){for(let t=0;t<3;t++){const s=await fbDoc().get();const m=s.exists?s.data():null;if(!m||!m.n)return null;
+  const q=await fbDoc().collection('partes').get();const arr=[];q.forEach(d=>{const x=d.data();if(x.u===m.u)arr[+d.id]=x.s});
+  if(arr.slice(0,m.n).filter(x=>typeof x==='string').length===m.n)return JSON.parse(await dec(m.kind,arr.slice(0,m.n).join('')))}
+ throw new Error('dados da nuvem incompletos, tente de novo')}
+async function fbPut(d){const[kind,s]=await enc(JSON.stringify(d));const CH=900000,parts=[];for(let i=0;i<s.length;i+=CH)parts.push(s.slice(i,i+CH));if(parts.length>9)throw new Error('dados grandes demais para a nuvem');
+ const u=String(d.updatedAt||0),old=await fbDoc().get(),on=old.exists?(+old.data().n||0):0,b=firebase.firestore().batch();
+ parts.forEach((x,i)=>b.set(fbDoc().collection('partes').doc(String(i)),{s:x,u}));for(let i=parts.length;i<on;i++)b.delete(fbDoc().collection('partes').doc(String(i)));
+ b.set(fbDoc(),{u,kind,n:parts.length,por:fbUser.email,app:APP_VERSION,em:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});await b.commit()}
+const remoteHead=()=>fbActive()?fbHead():shHead(),remoteGet=()=>fbActive()?fbGet():shGet(),remotePut=d=>fbActive()?fbPut(d):shPut(d);
+
+/* --- Config → Login com Google --- */
+function fbRules(){return`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function donos() { return [${FB_DONOS.map(x=>`'${x}'`).join(', ')}]; }
+    function email() { return request.auth.token.email.lower(); }
+    function logado() { return request.auth != null && request.auth.token.email_verified == true; }
+    function liberado(dono) {
+      return logado() && dono in donos() && (email() == dono ||
+        (exists(/databases/$(database)/documents/acessos/$(email())) &&
+         get(/databases/$(database)/documents/acessos/$(email())).data.dono == dono));
+    }
+    match /barbearias/{dono} {
+      allow read, write: if liberado(dono);
+      match /partes/{parte} { allow read, write: if liberado(dono); }
+    }
+    match /acessos/{em} {
+      allow read: if logado() && (email() == em || email() == resource.data.dono);
+      allow create, update: if logado() && email() in donos() && request.resource.data.dono == email();
+      allow delete: if logado() && resource.data.dono == email();
+    }
+  }
+}`}
+function fbHelp(){modal('🔐 Login com Google (Firebase)',`<ol class="small" style="padding-left:18px;line-height:1.6">
+ <li>Entre em <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> com a conta <b>${esc(FB_DONOS[0])}</b> e crie um projeto (o Google Analytics pode ficar desligado).</li>
+ <li><b>Authentication</b> → Começar → Método de login → <b>Google</b> → Ativar → Salvar.</li>
+ <li><b>Authentication</b> → Configurações → Domínios autorizados → adicione <b>${esc(location.hostname||'igordnavarro.github.io')}</b>.</li>
+ <li><b>Firestore Database</b> → Criar banco → local <b>southamerica-east1 (São Paulo)</b> → modo de produção.</li>
+ <li><b>Firestore</b> → Regras → apague o que estiver lá, cole as regras abaixo e clique em <b>Publicar</b>.</li>
+ <li>Engrenagem → Configurações do projeto → Seus apps → ícone <b>&lt;/&gt;</b> (Web) → registre o app e copie o bloco <code>firebaseConfig</code>. Cole em Config → Login com Google.</li></ol>
+ <div class="small muted" style="font-weight:600;margin:10px 0 4px">Regras do Firestore</div>
+ <textarea readonly rows="12" style="font-family:monospace;font-size:11px" onclick="this.select()">${esc(fbRules())}</textarea>`,
+ {extra:`<button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(fbRules()).then(()=>toast('Regras copiadas ✓'))">Copiar regras</button>`})}
+function fbParseCfg(t){const o={};['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId'].forEach(k=>{const m=String(t).match(new RegExp('["\']?'+k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'));if(m)o[k]=m[1].trim()});return o}
+function fbSaveCfg(){const o=fbParseCfg($('fbCfg').value);if(!o.apiKey||!o.projectId)return toast('Não encontrei apiKey e projectId no texto colado');if(!o.authDomain)o.authDomain=o.projectId+'.firebaseapp.com';
+ localStorage.setItem(FB_KEY,JSON.stringify(o));toast('Login ligado. Recarregando…');setTimeout(()=>location.reload(),600)}
+function fbOffCfg(){if(!confirm('Desligar o login com Google neste aparelho? Os dados deste aparelho continuam aqui.'))return;localStorage.removeItem(FB_KEY);localStorage.removeItem('barber_fb_sess');location.reload()}
+async function fbAddAcc(){const em=($('fbAe').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Digite um e-mail válido');if(FB_DONOS.includes(em))return toast('Esse e-mail já é do dono');
+ const pf=PROFS().find(p=>(p.email||'').toLowerCase()===em);
+ try{await firebase.firestore().collection('acessos').doc(em).set({dono:fbDono,papel:'gestor',nome:pf?pf.nome:'',por:fbUser.email,em:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){return toast(fbMsg(e))}
+ const L=db.settings.acessos=(db.settings.acessos||[]).filter(a=>a.email!==em);L.push({email:em,papel:'gestor',nome:pf?pf.nome:''});save();render();toast('Acesso liberado para '+em)}
+async function fbDelAcc(em){if(!confirm('Tirar o acesso de '+em+'?'))return;try{await firebase.firestore().collection('acessos').doc(em).delete()}catch(e){return toast(fbMsg(e))}
+ db.settings.acessos=(db.settings.acessos||[]).filter(a=>a.email!==em);save();render();toast('Acesso removido')}
+function fbCard(){const c=fbConf()||{},hard=!!(FB_CONFIG&&FB_CONFIG.apiKey);
+ if(!fbOn())return`<div class="card"><h3>🔐 Login com Google</h3>
+  <div class="small muted">Com o login ligado, o app só abre para os e-mails autorizados e os dados da barbearia ficam salvos na nuvem (Firebase), ligados à conta <b>${esc(FB_DONOS[0])}</b>. Assim eles aparecem em qualquer aparelho em que essa conta entrar.</div>
+  <label class="f" style="margin-top:10px">Configuração do app web do Firebase<textarea id="fbCfg" rows="5" placeholder="Cole aqui o bloco firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, appId: &quot;…&quot; }"></textarea></label>
+  <div class="chips"><button class="btn" onclick="fbSaveCfg()">Ligar login</button><button class="btn ghost" onclick="fbHelp()">Como criar no Firebase</button></div></div>`;
+ const acc=(db.settings.acessos||[]).filter(a=>a.papel!=='dono');
+ return`<div class="card"><h3>🔐 Login com Google ${fbActive()?'<span class="pill ok r">conectado</span>':''}</h3>
+  ${fbActive()?`<div class="small">Entrou como <b>${esc(fbUser.email)}</b> (${fbPapel==='dono'?'dono':'acesso liberado'}) · dados da conta <b>${esc(fbDono)}</b></div>`:`<div class="small muted">Projeto Firebase <b>${esc(c.projectId||'')}</b> · não conectado</div>`}
+  ${fbActive()&&fbPapel==='dono'?`<div class="small muted" style="margin:12px 0 6px;font-weight:600">Quem mais pode entrar (acesso completo)</div>
+   ${acc.map(a=>`<div class="li"><div class="grow"><b>${esc(a.email)}</b>${a.nome?`<span class="small muted">${esc(a.nome)}</span>`:''}</div><button class="btn sm ghost danger" onclick="fbDelAcc('${esc(a.email)}')">Remover</button></div>`).join('')||'<div class="small muted">Só você por enquanto.</div>'}
+   <div class="row" style="margin-top:8px"><label class="f">E-mail Google<input id="fbAe" type="email" placeholder="nome@gmail.com"></label><button class="btn soft" style="align-self:end;margin-bottom:12px" onclick="fbAddAcc()">Liberar acesso</button></div>`:''}
+  <div class="chips" style="margin-top:12px">${fbActive()?'<button class="btn ghost" onclick="fbLogout()">Sair da conta</button>':'<button class="btn" onclick="fbLogin()">Entrar com Google</button>'}<button class="btn ghost" onclick="fbHelp()">Regras e ajuda</button>${hard?'':'<button class="btn ghost danger sm" onclick="fbOffCfg()">Desligar login</button>'}</div></div>`}
+
 /* ================= init ================= */
 $('prevM').onclick=()=>{cur=addM(cur,-1);agDate=cur+'-01';agFrom='';agTo='';render()};
 $('nextM').onclick=()=>{cur=addM(cur,1);agDate=cur+'-01';agFrom='';agTo='';render()};
@@ -2396,8 +2540,8 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 applySetupFromHash();applyUrlParams();
 if(db.settings.gClientId)loadGsi();
-render();syncUI();
-if(canSync()&&gReady())syncNow(true);
+render();syncUI();fbBoot();
+if(!fbOn()&&canSync()&&gReady())syncNow(true);
 </script>
 </body>
 </html>

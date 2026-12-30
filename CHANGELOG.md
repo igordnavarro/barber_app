@@ -2,6 +2,16 @@
 
 Cada versão publicada fica marcada no GitHub (aba **Releases**).
 
+## V1 — 1.2.0 (29/12/2026)
+
+**Login com Google e dados reais**
+- Login com conta Google pelo Firebase: o app só abre para o dono e os e-mails que ele liberar; os dados ficam no Firestore ligados ao e-mail do dono e aparecem em qualquer aparelho.
+- Config → Login com Google: colar a configuração do Firebase, liberar e remover acessos, regras de segurança prontas para copiar.
+- Restaurar um backup com login ativo envia os dados direto para a nuvem.
+- Atendimentos importados sem barbeiro não são mais atribuídos ao primeiro barbeiro.
+- Cliente com e-mail no cadastro; a última visita do sistema anterior entra no cálculo de dias sem vir.
+- Dados de exemplo não carregam em aparelho com login.
+
 ## V1 — 1.1.0 (14/12/2026)
 
 **Clube de assinatura e gestão de comissões**

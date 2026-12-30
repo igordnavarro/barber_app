@@ -34,9 +34,22 @@ CRM e gestão completa de barbearia em um único arquivo (`index.html`), feito p
 1. Em **Settings → Pages**, escolha *Deploy from a branch*, branch `main`, pasta `/ (root)`.
 2. O app fica em `https://igordnavarro.github.io/barber_app/`.
 
-> ⚠️ Nenhum dado de cliente vai para o repositório. Tudo fica salvo no aparelho (e, se configurado, numa planilha Google da barbearia).
+> ⚠️ Nenhum dado de cliente vai para o repositório. Tudo fica salvo no aparelho e, se configurado, no Firebase ou numa planilha Google da barbearia.
 
-## Usar em vários aparelhos (gestor + barbeiros)
+## Login com Google (Firebase)
+
+Com o login ligado, o app só abre para e-mails autorizados e os dados ficam no Firestore, num documento ligado ao e-mail do dono (`menhousefb@gmail.com`). Qualquer aparelho em que o dono, ou alguém liberado por ele, entrar baixa os dados.
+
+1. Em [console.firebase.google.com](https://console.firebase.google.com), com a conta do dono, crie um projeto.
+2. **Authentication → Método de login → Google → Ativar.**
+3. **Authentication → Configurações → Domínios autorizados**: adicione `igordnavarro.github.io`.
+4. **Firestore Database → Criar banco** em `southamerica-east1` (São Paulo), modo de produção.
+5. **Firestore → Regras**: cole as regras de **Config → Login com Google → Regras e ajuda** e publique.
+6. **Configurações do projeto → Seus apps → Web**: copie o `firebaseConfig` e cole em **Config → Login com Google** (ou fixe em `FB_CONFIG` no `index.html` para ligar em todos os aparelhos).
+
+O dono libera outros e-mails em **Config → Login com Google**. Quem não está liberado não abre o app.
+
+## Usar em vários aparelhos pela planilha (sem login Firebase)
 
 1. Crie uma planilha Google vazia para a barbearia e compartilhe como **Editor** com os e-mails da equipe.
 2. Configure o Client ID do Google (passo a passo em **Config → Google Agenda**) com as APIs **Google Calendar** e **Google Sheets** ativas e a origem `https://igordnavarro.github.io`.

@@ -1,9 +1,9 @@
 // Barber CRM — service worker: permite instalar o app e abrir sem internet.
 // O app (index.html) é sempre buscado na rede primeiro, para receber atualizações;
 // a cópia salva só é usada quando o aparelho está offline.
-const VERSION = 'barber-1.1.0';
+const VERSION = 'barber-1.2.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-any-192.png', './icons/icon-any-512.png', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
-const STATIC_HOSTS = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const STATIC_HOSTS = ['cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'www.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
