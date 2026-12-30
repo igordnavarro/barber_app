@@ -36,18 +36,24 @@ CRM e gestão completa de barbearia em um único arquivo (`index.html`), feito p
 
 > ⚠️ Nenhum dado de cliente vai para o repositório. Tudo fica salvo no aparelho e, se configurado, no Firebase ou numa planilha Google da barbearia.
 
-## Login com Google (Firebase)
+## Login com Google (Firebase) — várias barbearias
 
-Com o login ligado, o app só abre para e-mails autorizados e os dados ficam no Firestore, num documento ligado ao e-mail do dono (`menhousefb@gmail.com`). Qualquer aparelho em que o dono, ou alguém liberado por ele, entrar baixa os dados.
+Um único projeto Firebase atende todas as barbearias. Cada barbearia é um documento separado no Firestore (`barbearias/{e-mail do dono}`), e as regras de segurança impedem que uma veja os dados da outra.
 
-1. Em [console.firebase.google.com](https://console.firebase.google.com), com a conta do dono, crie um projeto.
+**Uma vez só, pelo administrador da plataforma**
+1. Em [console.firebase.google.com](https://console.firebase.google.com), crie um projeto.
 2. **Authentication → Método de login → Google → Ativar.**
 3. **Authentication → Configurações → Domínios autorizados**: adicione `igordnavarro.github.io`.
 4. **Firestore Database → Criar banco** em `southamerica-east1` (São Paulo), modo de produção.
 5. **Firestore → Regras**: cole as regras de **Config → Login com Google → Regras e ajuda** e publique.
-6. **Configurações do projeto → Seus apps → Web**: copie o `firebaseConfig` e cole em **Config → Login com Google** (ou fixe em `FB_CONFIG` no `index.html` para ligar em todos os aparelhos).
+6. **Configurações do projeto → Seus apps → Web**: copie o `firebaseConfig` e fixe em `FB_CONFIG` no `index.html`.
 
-O dono libera outros e-mails em **Config → Login com Google**. Quem não está liberado não abre o app.
+**Cada barbearia**
+1. O dono entra com a conta Google dele e toca em **Criar minha barbearia**.
+2. Em **Config → Login com Google**, libera a equipe (os barbeiros com e-mail cadastrado são liberados com um toque).
+3. A equipe só precisa abrir o app e entrar com o Google.
+
+Para fechar novos cadastros, use `FB_CADASTRO=false` no app e troque a regra `allow create` de `barbearias` por `false`.
 
 ## Usar em vários aparelhos pela planilha (sem login Firebase)
 

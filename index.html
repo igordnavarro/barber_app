@@ -598,7 +598,7 @@ body.locked{overflow:hidden}
 <script>
 /* ================= utilidades ================= */
 const KEY='barber_crm_v1';
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.3.0';
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
 const p2=n=>String(n).padStart(2,'0');
@@ -914,6 +914,7 @@ function barberForm(nome){
  modal(nome?'Editar barbeiro':'Novo barbeiro',`
  <label class="f">Nome (como aparece na agenda)<input id="bN" value="${esc(p.nome)}" placeholder="ex.: Rafael"></label>
  <div class="row"><label class="f">Função<select id="bF">${opts(FUNCOES,p.funcao)}</select></label><label class="f">Telefone / WhatsApp<input id="bT" inputmode="tel" value="${esc(p.tel||'')}"></label></div>
+ <label class="f">E-mail Google (para entrar no app)<input id="bEm" type="email" value="${esc(p.email||'')}" placeholder="nome@gmail.com"></label>
  <div class="row3"><label class="f">Comissão padrão (%)<input id="bC" type="number" step="1" min="0" max="100" value="${p.comissao??50}"></label><label class="f">Meta semanal (R$)<input id="bM" type="number" step="50" value="${p.metaFat||''}"></label><label class="f">Meta semanal (atend.)<input id="bMn" type="number" step="1" value="${p.metaN||''}"></label></div>
  <div class="small muted" style="font-weight:600;margin-bottom:6px">Cor na agenda e nos gráficos</div>
  <div class="swatches">${BCORES.map(c=>`<label><input type="radio" name="bCor" value="${c}" ${c===p.cor?'checked':''}><span style="background:${c}"></span></label>`).join('')}</div>
@@ -930,7 +931,7 @@ function saveBarber(old){const nome=$('bN').value.trim().replace(/\s+/g,' ');if(
  let p=old?bObj(old):null;const novo=!p;if(!p)p={id:'b'+uid(),cal:''};
  const cor=(document.querySelector('input[name=bCor]:checked')||{}).value||p.cor||BCORES[0];
  const cs={};document.querySelectorAll('.bCs').forEach(i=>{if(i.value!=='')cs[i.dataset.s]=+i.value});
- Object.assign(p,{comServ:cs,nome,funcao:$('bF').value,tel:$('bT').value.trim(),comissao:Math.max(0,Math.min(100,+$('bC').value||0)),metaFat:+$('bM').value||0,metaN:+$('bMn').value||0,cor,inicio:$('bI').value,ativo:$('bA').checked});
+ Object.assign(p,{comServ:cs,nome,funcao:$('bF').value,tel:$('bT').value.trim(),email:($('bEm')?$('bEm').value.trim().toLowerCase():p.email||''),comissao:Math.max(0,Math.min(100,+$('bC').value||0)),metaFat:+$('bM').value||0,metaN:+$('bMn').value||0,cor,inicio:$('bI').value,ativo:$('bA').checked});
  if(novo)db.settings.profs.push(p);
  document.querySelectorAll('.bCp').forEach(i=>{const pl=planById(i.dataset.p);if(!pl)return;pl.com=pl.com||{};if(old&&old!==nome)delete pl.com[old];if(i.value!=='')pl.com[nome]=+i.value});
  if(old&&old!==nome){db.appts.forEach(a=>{if(a.prof===old)a.prof=nome});db.clients.forEach(c=>{if(c.barbeiro===old)c.barbeiro=nome});Object.values(db.metasSem||{}).forEach(o=>{if(o[old]){o[nome]=o[old];delete o[old]}});PLANOS().forEach(pl=>{if(pl.com&&pl.com[old]!==undefined){pl.com[nome]=pl.com[nome]??pl.com[old];delete pl.com[old]}});(db.vales||[]).forEach(v=>{if(v.barbeiro===old)v.barbeiro=nome});ASSIN().forEach(x=>{if(x.vendedor===old)x.vendedor=nome});if(prof===old)setProf(nome)}
@@ -1278,7 +1279,7 @@ function loadDemo(){if(db.appts.length&&!db.demo&&!confirm('Isso substitui os da
 /* ===== login Google (Firebase): configuração ===== */
 // Cole aqui o firebaseConfig do projeto para ligar o login em todos os aparelhos (não é segredo: a proteção fica nas regras do Firestore)
 var FB_CONFIG=null;
-var FB_DONOS=['menhousefb@gmail.com'];
+var FB_CADASTRO=true; // true = qualquer dono de barbearia pode criar a dele ao entrar; false = só equipes já liberadas
 var FB_SDK='https://www.gstatic.com/firebasejs/10.14.1/',FB_KEY='barber_fb',FB_OWNER='barber_fb_owner';
 function fbConf(){if(FB_CONFIG&&FB_CONFIG.apiKey)return FB_CONFIG;try{return JSON.parse(localStorage.getItem(FB_KEY)||'null')}catch(e){return null}}
 function fbOn(){const c=fbConf();return!!(c&&c.apiKey&&c.projectId)}
@@ -2410,7 +2411,7 @@ function retPainelCard(){const D=retData();const N=D.R.length;if(!N)return'';con
   ${P.length?`<a href="#" onclick="relTab='ret';try{localStorage.setItem('barber_reltab','ret')}catch(e){};go('relatorios');return false" style="display:inline-block;margin-top:8px;font-weight:600">Ver as ${P.length} em Relatórios ›</a>`:''}</div>`}
 /* ================= LOGIN GOOGLE (Firebase) ================= */
 // Os dados da barbearia ficam no Firestore, num documento ligado ao e-mail do dono.
-// Quem entra: o dono (FB_DONOS) e os e-mails que ele liberar (coleção "acessos").
+// Cada barbearia é barbearias/{e-mail do dono}; a equipe liberada pelo dono fica em acessos/{e-mail}.
 var GICON='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.7l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 var fbUser=null,fbDono='',fbPapel='',fbBusy=false,fbErr='',_fbInit=null;
 function fbActive(){return fbOn()&&!!fbUser&&!!fbDono}
@@ -2433,7 +2434,7 @@ function fbGate(msg){let g=$('fbGate');if(!g){g=document.createElement('div');g.
   <div class="small muted" style="margin-bottom:18px">Entre com a conta Google liberada para esta barbearia.</div>
   <button class="gbtn" onclick="fbLogin()" ${fbBusy?'disabled':''}>${GICON}<span>${fbBusy?'Aguarde…':'Entrar com Google'}</span></button>
   ${err?`<div class="small" style="margin-top:14px;color:var(--danger)">${esc(err)}</div>`:''}
-  <div class="small muted" style="margin-top:20px">Os dados ficam na nuvem do Firebase e só abrem para os e-mails autorizados pelo dono.</div></div>`;
+  <div class="small muted" style="margin-top:20px">Cada barbearia vê só os próprios dados. A equipe entra com o e-mail liberado pelo dono.</div></div>`;
  g.classList.add('on');document.body.classList.add('locked')}
 function fbGateOff(){const g=$('fbGate');if(g)g.classList.remove('on');document.body.classList.remove('locked')}
 async function fbLogin(){fbBusy=true;fbErr='';fbGate();
@@ -2443,18 +2444,38 @@ async function fbLogin(){fbBusy=true;fbErr='';fbGate();
  fbBusy=false;if(!fbUser)fbGate()}
 async function fbOnAuth(u){
  if(!u){fbUser=null;fbDono='';fbPapel='';syncUI();fbGate();return}
- const em=(u.email||'').toLowerCase();let dono='',papel='';
- try{if(FB_DONOS.includes(em)){dono=em;papel='dono'}
-  else{const s=await firebase.firestore().collection('acessos').doc(em).get();if(s.exists){dono=String(s.data().dono||'').toLowerCase();papel=s.data().papel||'gestor'}}
+ const em=(u.email||'').toLowerCase(),F=firebase.firestore();let dono='',papel='',nome='';
+ try{const own=await F.collection('barbearias').doc(em).get();
+  if(own.exists){dono=em;papel='dono';nome=own.data().nome||''}
+  else{const s=await F.collection('acessos').doc(em).get();if(s.exists){dono=String(s.data().dono||'').toLowerCase();papel=s.data().papel||'gestor';nome=s.data().barbearia||''}}
  }catch(e){const ss=fbSess();if(e.code==='unavailable'&&ss&&ss.email===em){dono=ss.dono;papel=ss.papel}else{fbErr=fbMsg(e);await firebase.auth().signOut();return}}
- if(!dono){fbErr=`O e-mail ${em} não tem acesso a esta barbearia. Peça ao dono para liberar em Config → Login com Google.`;await firebase.auth().signOut();return}
- fbUser=u;fbDono=dono;fbPapel=papel;fbErr='';
- try{localStorage.setItem('barber_fb_sess',JSON.stringify({email:em,dono,papel,ts:Date.now()}))}catch(e){}
+ fbUser=u;fbErr='';
+ if(!dono)return fbSemBarbearia();
+ fbEnter(dono,papel,nome)}
+function fbEnter(dono,papel,nome){fbDono=dono;fbPapel=papel;
+ try{localStorage.setItem('barber_fb_sess',JSON.stringify({email:fbUser.email.toLowerCase(),dono,papel,ts:Date.now()}))}catch(e){}
  // dados de exemplo, ou de outra barbearia, não se misturam com os da nuvem
  let owner='';try{owner=localStorage.getItem(FB_OWNER)||''}catch(e){}
  if(db.demo||(owner&&owner!==dono)){try{localStorage.removeItem(KEY)}catch(e){}db=defaults();baseline();try{_first=null;_vix=null}catch(e){}prof=''}
+ if(nome&&!db.settings.nomeBarbearia)db.settings.nomeBarbearia=nome;
  try{localStorage.setItem(FB_OWNER,dono)}catch(e){}
  fbGateOff();render();syncUI();syncNow(true)}
+// primeiro acesso de um e-mail sem barbearia: funcionário pede liberação; dono novo cria a barbearia dele
+function fbSemBarbearia(){let g=$('fbGate');fbGate();g=$('fbGate');const em=esc(fbUser.email);
+ g.querySelector('.box').innerHTML=`<img src="${(document.querySelector('.logo-img')||{}).src||''}" alt=""><h2>Bem-vindo!</h2>
+  <div class="small" style="margin-bottom:14px"><b>${em}</b> ainda não está ligado a nenhuma barbearia.</div>
+  <div class="card" style="text-align:left;margin:0 0 12px"><b class="small">Trabalha numa barbearia que já usa o app?</b><div class="small muted" style="margin-top:4px">Peça ao dono para liberar este e-mail em Config → Login com Google. Depois é só entrar de novo.</div></div>
+  ${FB_CADASTRO?`<div class="card" style="text-align:left;margin:0 0 12px"><b class="small">É dono de barbearia?</b><label class="f" style="margin-top:8px">Nome da barbearia<input id="fbNome" value="${esc(db.demo?'':(db.settings.nomeBarbearia||''))}" placeholder="ex.: Men House"></label><button class="btn" style="width:100%" onclick="fbCriar()">Criar minha barbearia</button></div>`:''}
+  ${fbErr?`<div class="small" style="margin:6px 0;color:var(--danger)">${esc(fbErr)}</div>`:''}
+  <button class="btn ghost" onclick="fbTrocar()">Entrar com outra conta</button>`}
+async function fbTrocar(){try{localStorage.removeItem('barber_fb_sess')}catch(e){}await firebase.auth().signOut();fbLogin()}
+async function fbCriar(){const nome=($('fbNome').value||'').trim();if(!nome)return toast('Digite o nome da barbearia');const em=fbUser.email.toLowerCase();
+ let owner='';try{owner=localStorage.getItem(FB_OWNER)||''}catch(e){}
+ let levar=false;if(!db.demo&&!isPristine(db)&&!owner)levar=confirm(`Este aparelho já tem ${db.clients.length} clientes e ${db.appts.length} atendimentos.\n\nOK = levar esses dados para "${nome}".\nCancelar = começar a barbearia vazia.`);
+ try{await firebase.firestore().collection('barbearias').doc(em).set({nome,dono:em,criadoEm:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){fbErr=fbMsg(e);return fbSemBarbearia()}
+ if(!levar){try{localStorage.removeItem(KEY)}catch(e){}db=defaults();baseline();prof=''}
+ db.settings.nomeBarbearia=nome;db.settings.donoEmail=em;try{localStorage.setItem(FB_OWNER,em)}catch(e){}save();
+ toast(`Barbearia "${nome}" criada ✓`);fbEnter(em,'dono',nome)}
 function fbBoot(){if(!fbOn())return;fbBusy=true;fbGate();
  fbInit().then(()=>{firebase.auth().getRedirectResult().catch(e=>{fbErr=fbMsg(e);fbGate()});firebase.auth().onAuthStateChanged(u=>{fbBusy=false;fbOnAuth(u)})})
  .catch(e=>{fbBusy=false;const ss=fbSess();if(!navigator.onLine&&ss&&ss.dono&&Date.now()-ss.ts<30*864e5){fbGateOff();toast('Sem internet: usando os dados guardados neste aparelho')}else{fbErr=fbMsg(e);fbGate()}})}
@@ -2481,32 +2502,42 @@ const remoteHead=()=>fbActive()?fbHead():shHead(),remoteGet=()=>fbActive()?fbGet
 function fbRules(){return`rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function donos() { return [${FB_DONOS.map(x=>`'${x}'`).join(', ')}]; }
     function email() { return request.auth.token.email.lower(); }
     function logado() { return request.auth != null && request.auth.token.email_verified == true; }
-    function liberado(dono) {
-      return logado() && dono in donos() && (email() == dono ||
+    function membro(b) {
+      return logado() && (email() == b ||
         (exists(/databases/$(database)/documents/acessos/$(email())) &&
-         get(/databases/$(database)/documents/acessos/$(email())).data.dono == dono));
+         get(/databases/$(database)/documents/acessos/$(email())).data.dono == b));
     }
-    match /barbearias/{dono} {
-      allow read, write: if liberado(dono);
-      match /partes/{parte} { allow read, write: if liberado(dono); }
+    // cada barbearia é o documento barbearias/{e-mail do dono}
+    match /barbearias/{b} {
+      allow create: if logado() && email() == b && request.resource.data.dono == b;  // troque por false para fechar novos cadastros
+      allow read: if membro(b);
+      allow update: if membro(b) && request.resource.data.dono == resource.data.dono;
+      allow delete: if logado() && email() == b;
+      match /partes/{parte} { allow read, write: if membro(b); }
     }
+    // equipe liberada pelo dono: acessos/{e-mail da pessoa}
     match /acessos/{em} {
       allow read: if logado() && (email() == em || email() == resource.data.dono);
-      allow create, update: if logado() && email() in donos() && request.resource.data.dono == email();
+      allow create: if logado() && request.resource.data.dono == email()
+        && exists(/databases/$(database)/documents/barbearias/$(email()))
+        && !exists(/databases/$(database)/documents/barbearias/$(em));
+      allow update: if logado() && resource.data.dono == email() && request.resource.data.dono == email();
       allow delete: if logado() && resource.data.dono == email();
     }
   }
 }`}
-function fbHelp(){modal('🔐 Login com Google (Firebase)',`<ol class="small" style="padding-left:18px;line-height:1.6">
- <li>Entre em <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> com a conta <b>${esc(FB_DONOS[0])}</b> e crie um projeto (o Google Analytics pode ficar desligado).</li>
+function fbHelp(){modal('🔐 Login com Google (Firebase)',`<div class="small" style="font-weight:600">Uma vez só, pelo administrador da plataforma</div><ol class="small" style="padding-left:18px;line-height:1.6;margin-top:4px">
+ <li>Entre em <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> e crie um projeto (o Google Analytics pode ficar desligado).</li>
  <li><b>Authentication</b> → Começar → Método de login → <b>Google</b> → Ativar → Salvar.</li>
  <li><b>Authentication</b> → Configurações → Domínios autorizados → adicione <b>${esc(location.hostname||'igordnavarro.github.io')}</b>.</li>
  <li><b>Firestore Database</b> → Criar banco → local <b>southamerica-east1 (São Paulo)</b> → modo de produção.</li>
  <li><b>Firestore</b> → Regras → apague o que estiver lá, cole as regras abaixo e clique em <b>Publicar</b>.</li>
- <li>Engrenagem → Configurações do projeto → Seus apps → ícone <b>&lt;/&gt;</b> (Web) → registre o app e copie o bloco <code>firebaseConfig</code>. Cole em Config → Login com Google.</li></ol>
+ <li>Engrenagem → Configurações do projeto → Seus apps → ícone <b>&lt;/&gt;</b> (Web) → registre o app e copie o bloco <code>firebaseConfig</code>. Ele fica fixo no app (FB_CONFIG) e vale para todas as barbearias.</li></ol>
+ <div class="small" style="font-weight:600">Cada barbearia nova</div><ol class="small" style="padding-left:18px;line-height:1.6;margin-top:4px">
+ <li>O dono entra com a conta Google dele e toca em <b>Criar minha barbearia</b>.</li>
+ <li>Em Config → Login com Google, libera os e-mails da equipe. Cada um só precisa entrar com o Google.</li></ol>
  <div class="small muted" style="font-weight:600;margin:10px 0 4px">Regras do Firestore</div>
  <textarea readonly rows="12" style="font-family:monospace;font-size:11px" onclick="this.select()">${esc(fbRules())}</textarea>`,
  {extra:`<button class="btn ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(fbRules()).then(()=>toast('Regras copiadas ✓'))">Copiar regras</button>`})}
@@ -2514,23 +2545,27 @@ function fbParseCfg(t){const o={};['apiKey','authDomain','projectId','storageBuc
 function fbSaveCfg(){const o=fbParseCfg($('fbCfg').value);if(!o.apiKey||!o.projectId)return toast('Não encontrei apiKey e projectId no texto colado');if(!o.authDomain)o.authDomain=o.projectId+'.firebaseapp.com';
  localStorage.setItem(FB_KEY,JSON.stringify(o));toast('Login ligado. Recarregando…');setTimeout(()=>location.reload(),600)}
 function fbOffCfg(){if(!confirm('Desligar o login com Google neste aparelho? Os dados deste aparelho continuam aqui.'))return;localStorage.removeItem(FB_KEY);localStorage.removeItem('barber_fb_sess');location.reload()}
-async function fbAddAcc(){const em=($('fbAe').value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return toast('Digite um e-mail válido');if(FB_DONOS.includes(em))return toast('Esse e-mail já é do dono');
+async function fbAddAcc(em0,quiet){const em=String(em0||($('fbAe')||{}).value||'').trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){if(!quiet)toast('Digite um e-mail válido');return false}if(em===fbDono){if(!quiet)toast('Esse e-mail é o do dono');return false}
  const pf=PROFS().find(p=>(p.email||'').toLowerCase()===em);
- try{await firebase.firestore().collection('acessos').doc(em).set({dono:fbDono,papel:'gestor',nome:pf?pf.nome:'',por:fbUser.email,em:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){return toast(fbMsg(e))}
- const L=db.settings.acessos=(db.settings.acessos||[]).filter(a=>a.email!==em);L.push({email:em,papel:'gestor',nome:pf?pf.nome:''});save();render();toast('Acesso liberado para '+em)}
+ try{await firebase.firestore().collection('acessos').doc(em).set({dono:fbDono,papel:'gestor',nome:pf?pf.nome:'',barbearia:db.settings.nomeBarbearia||'',por:fbUser.email,em:firebase.firestore.FieldValue.serverTimestamp()})}
+ catch(e){if(!quiet)toast(e.code==='permission-denied'?`Não deu para liberar ${em}: esse e-mail já tem barbearia própria ou foi liberado por outra barbearia.`:fbMsg(e));return false}
+ const L=db.settings.acessos=(db.settings.acessos||[]).filter(a=>a.email!==em);L.push({email:em,papel:'gestor',nome:pf?pf.nome:''});if(!quiet){save();render();toast('Acesso liberado para '+em)}return true}
+function fbEquipePend(){const tem=new Set((db.settings.acessos||[]).map(a=>a.email));return PROFS().filter(p=>p.ativo!==false&&p.email&&!tem.has(p.email.toLowerCase())&&p.email.toLowerCase()!==fbDono)}
+async function fbAddEquipe(){const L=fbEquipePend();if(!L.length)return;if(!confirm(`Liberar o login para ${L.length} barbeiro(s)?\n\n${L.map(p=>p.nome+' · '+p.email).join('\n')}`))return;let ok=0;for(const p of L)if(await fbAddAcc(p.email,true))ok++;save();render();toast(`${ok} de ${L.length} liberado(s) ✓`+(ok<L.length?' · alguns e-mails já têm outra barbearia':''))}
 async function fbDelAcc(em){if(!confirm('Tirar o acesso de '+em+'?'))return;try{await firebase.firestore().collection('acessos').doc(em).delete()}catch(e){return toast(fbMsg(e))}
  db.settings.acessos=(db.settings.acessos||[]).filter(a=>a.email!==em);save();render();toast('Acesso removido')}
 function fbCard(){const c=fbConf()||{},hard=!!(FB_CONFIG&&FB_CONFIG.apiKey);
  if(!fbOn())return`<div class="card"><h3>🔐 Login com Google</h3>
-  <div class="small muted">Com o login ligado, o app só abre para os e-mails autorizados e os dados da barbearia ficam salvos na nuvem (Firebase), ligados à conta <b>${esc(FB_DONOS[0])}</b>. Assim eles aparecem em qualquer aparelho em que essa conta entrar.</div>
+  <div class="small muted">Com o login ligado, o app só abre para quem entrar com uma conta Google autorizada, e os dados de cada barbearia ficam na nuvem (Firebase), separados das outras. Basta entrar em qualquer aparelho para ver tudo.</div>
   <label class="f" style="margin-top:10px">Configuração do app web do Firebase<textarea id="fbCfg" rows="5" placeholder="Cole aqui o bloco firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, appId: &quot;…&quot; }"></textarea></label>
   <div class="chips"><button class="btn" onclick="fbSaveCfg()">Ligar login</button><button class="btn ghost" onclick="fbHelp()">Como criar no Firebase</button></div></div>`;
- const acc=(db.settings.acessos||[]).filter(a=>a.papel!=='dono');
+ const acc=(db.settings.acessos||[]).filter(a=>a.papel!=='dono'),pend=fbActive()&&fbPapel==='dono'?fbEquipePend():[];
  return`<div class="card"><h3>🔐 Login com Google ${fbActive()?'<span class="pill ok r">conectado</span>':''}</h3>
-  ${fbActive()?`<div class="small">Entrou como <b>${esc(fbUser.email)}</b> (${fbPapel==='dono'?'dono':'acesso liberado'}) · dados da conta <b>${esc(fbDono)}</b></div>`:`<div class="small muted">Projeto Firebase <b>${esc(c.projectId||'')}</b> · não conectado</div>`}
-  ${fbActive()&&fbPapel==='dono'?`<div class="small muted" style="margin:12px 0 6px;font-weight:600">Quem mais pode entrar (acesso completo)</div>
+  ${fbActive()?`<div class="small"><b>${esc(db.settings.nomeBarbearia||fbDono)}</b> · entrou como <b>${esc(fbUser.email)}</b> (${fbPapel==='dono'?'dono':'equipe'})</div>`:`<div class="small muted">Projeto Firebase <b>${esc(c.projectId||'')}</b> · não conectado</div>`}
+  ${fbActive()&&fbPapel==='dono'?`<div class="small muted" style="margin:12px 0 6px;font-weight:600">Equipe com acesso (acesso completo)</div>
    ${acc.map(a=>`<div class="li"><div class="grow"><b>${esc(a.email)}</b>${a.nome?`<span class="small muted">${esc(a.nome)}</span>`:''}</div><button class="btn sm ghost danger" onclick="fbDelAcc('${esc(a.email)}')">Remover</button></div>`).join('')||'<div class="small muted">Só você por enquanto.</div>'}
-   <div class="row" style="margin-top:8px"><label class="f">E-mail Google<input id="fbAe" type="email" placeholder="nome@gmail.com"></label><button class="btn soft" style="align-self:end;margin-bottom:12px" onclick="fbAddAcc()">Liberar acesso</button></div>`:''}
+   ${pend.length?`<button class="btn soft" style="margin-top:10px" onclick="fbAddEquipe()">Liberar os ${pend.length} barbeiros com e-mail cadastrado</button>`:''}
+   <div class="row" style="margin-top:8px"><label class="f">Outro e-mail Google<input id="fbAe" type="email" placeholder="nome@gmail.com"></label><button class="btn ghost" style="align-self:end;margin-bottom:12px" onclick="fbAddAcc()">Liberar</button></div>`:''}
   <div class="chips" style="margin-top:12px">${fbActive()?'<button class="btn ghost" onclick="fbLogout()">Sair da conta</button>':'<button class="btn" onclick="fbLogin()">Entrar com Google</button>'}<button class="btn ghost" onclick="fbHelp()">Regras e ajuda</button>${hard?'':'<button class="btn ghost danger sm" onclick="fbOffCfg()">Desligar login</button>'}</div></div>`}
 
 /* ================= init ================= */

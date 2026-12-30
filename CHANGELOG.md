@@ -2,6 +2,14 @@
 
 Cada versão publicada fica marcada no GitHub (aba **Releases**).
 
+## V1 — 1.3.0 (29/12/2026)
+
+**Login pronto para várias barbearias**
+- Um único projeto Firebase para todas as barbearias; cada uma com os dados separados.
+- Primeiro acesso: quem é dono toca em “Criar minha barbearia”; quem é da equipe vê como pedir a liberação.
+- Dono libera de uma vez todos os barbeiros com e-mail cadastrado.
+- Cadastro do barbeiro com e-mail Google.
+
 ## V1 — 1.2.0 (29/12/2026)
 
 **Login com Google e dados reais**
